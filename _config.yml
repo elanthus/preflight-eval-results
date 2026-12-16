@@ -1,4 +1,4 @@
-title: Agentic Preflight profile evaluation — public results
-description: Disclosure-validated aggregate results from a pre-registered evaluation of an adversarial review profile.
+title: Agentic Preflight evaluation results
+description: Michael Swailes compared two sets of AI code review instructions on 15 bugs and their fixes. The checklist scored one more detection and two more warnings after repair.
 theme: jekyll-theme-primer
 author: Michael Swailes

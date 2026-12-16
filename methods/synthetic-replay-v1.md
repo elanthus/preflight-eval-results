@@ -1,7 +1,28 @@
-# Synthetic replay method v1
+# Check the scoring on two fictional bugs
 
-`synthetic-replay-v1` is an offline implementation check for developers evaluating the code.
-It is not a new measurement of reviewer quality and does not reconstruct the private M3 run.
+You can work through the example below by hand or [run it from the repository](https://github.com/elanthus/preflight-eval-results#reproduce-the-example).
+Both approaches give the same answer. The checklist scores two extra detections and
+two extra warnings after repair, for a net change of zero.
+
+The example uses the scoring code with scripted reviews and judgments. It makes no
+model calls. The [15-case study](../index.md) used real reviews and private inputs.
+
+## Hand-checkable outcomes
+
+Each row occurs twice, once per repetition. A 1 means the reviewer reported the
+target bug. On the version before the fix (*vulnerable*), that earns a point.
+On the version after the fix (*fixed*), it costs a point.
+
+| Fictional case | Snapshot | Baseline positive | Candidate positive |
+| --- | --- | ---: | ---: |
+| repo-one | vulnerable | 0 | 1 |
+| repo-one | fixed | 0 | 0 |
+| repo-two | vulnerable | 1 | 1 |
+| repo-two | fixed | 0 | 1 |
+
+For `repo-one`, only the candidate detects the bug. That adds two points over
+two repetitions. For `repo-two`, both approaches detect the bug, but only the
+candidate reports it after the fix. That costs the candidate two points.
 
 ## Inputs and procedure
 
@@ -10,24 +31,11 @@ The committed `examples/synthetic-v1/inputs.json` contains the complete invented
 table. Inputs use the same typed contracts as the library. The replay rejects an unknown
 method version or missing explicit `synthetic: true` marker.
 
-The CLI parses those contracts, calls `score_experiment`, then `calculate_statistics`, and
-serializes canonical JSON. The output includes the exact input-file SHA-256 and explicit
+The command checks those records, calls `score_experiment`, then `calculate_statistics`, and
+writes the report as canonical JSON. The output includes the exact input-file SHA-256 and explicit
 `synthetic_replay`, `scripted_fixture`, and zero-provider-call markers. SHA-256 verifies
 artifact identity, not the truth of the input claims. This command does not invoke the
 provider adapter, create a corpus, or collect new adjudications.
-
-## Hand-checkable outcomes
-
-Each row below occurs twice, once per repetition. A positive on a vulnerable snapshot means
-a primary-mechanism catch; a positive on a fixed snapshot means a false positive for the
-repaired primary mechanism.
-
-| Fictional case | Snapshot | Baseline positive | Candidate positive |
-| --- | --- | ---: | ---: |
-| repo-one | vulnerable | 0 | 1 |
-| repo-one | fixed | 0 | 0 |
-| repo-two | vulnerable | 1 | 1 |
-| repo-two | fixed | 0 | 1 |
 
 Across four paired observations per snapshot, vulnerable lift is +2/4, the fixed false-positive
 increase is +2/4, and net useful lift is 0/4. The bootstrap samples **cases**, retaining their
@@ -43,7 +51,7 @@ execution branch.
 
 ## Reproducibility boundary
 
-Use the README commands with `--locked`. The expected bytes are committed separately in
+Use the [README commands](https://github.com/elanthus/preflight-eval-results#reproduce-the-example) with `--locked`. The expected bytes are committed separately in
 `expected.json`; tests also assert the hand-calculated numerators and denominators so a
 snapshot comparison is not the only oracle. CI installs the built wheel into a fresh virtual
 environment using hashed requirements exported from the lock, changes to an empty directory,

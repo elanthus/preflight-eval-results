@@ -1,21 +1,22 @@
-# Method versions and evidence limits
+# Which results can you verify?
 
-This table separates methods that produced historical results from code published later.
-Changing a contract requires a newly frozen experiment; it does not upgrade an old result.
+The [case study](../index.md) describes a comparison of two sets of AI review
+instructions. The public reports let you check the counts and the decision. The
+[offline example](synthetic-replay-v1.md) lets you run the scoring code on fictional
+data. The original code snapshots and individual judgments remain private.
 
-| Method or contract | Status | What it establishes |
-| --- | --- | --- |
-| M3 development v1 | Historical aggregate reports, including a disclosed recovery | The recorded decision was reject on 15 private development cases; raw inputs are unavailable publicly |
-| Bundle schema 1 / legacy request contract | Historical compatibility only | Exposed case identity and snapshot metadata to reviewer input; complete provider blinding is not established |
-| Bundle schema 2 / prompt manifest 1.3 | Current exported implementation | Opaque HMAC request identity, scorer metadata excluded from reviewer input, labels checked on harness-controlled surfaces |
-| M3 v2 prepared | Prepared private protocol; not executed | Requires bundle schema 2 and a label-free prompt; no new outcome or holdout evidence |
-| `synthetic-replay-v1`, package 1.0.0 | Public runnable implementation | Byte-stable replay of invented paired outcomes using the exported scorer and statistics code |
-| Product `public-smoke-v2` | Separate synthetic CLI regression method | Neutral per-snapshot Git repositories and wrapper-level input checks; see the product's [regression-eval documentation](https://github.com/elanthus/agentic-preflight/blob/main/docs/regression-eval.md) |
+## Method versions
+
+| Version | What it covers |
+| --- | --- |
+| M3 development v1 | The [original comparison](method-and-results.md) on 15 cases. The final report includes 18 reviews recovered after the first run. |
+| Bundle schema 1 | The reviewer saw case identifiers and snapshot labels in M3. The models judging the findings received masked packets. |
+| Bundle schema 2 and prompt manifest 1.3 | The published library uses an opaque identifier and checks the text it supplies for labels. M3 predates this change. |
+| M3 v2 | A plan to rerun with the new input format. No results are available for this plan. |
+| `synthetic-replay-v1`, package 1.0.0 | The runnable example scores scripted reviews without calling a model. |
+| Product `public-smoke-v2` | The product's [separate regression tests](https://github.com/elanthus/agentic-preflight/blob/main/docs/regression-eval.md) use synthetic Git repositories. |
 
 ## Corrections
-
-Every correction to the case study, the method write-up, and the aggregate reports is listed
-here once, oldest first. Other pages point here rather than restating them.
 
 - **2026-08-21: beyond-planted count.** The case study first presented 63 deduplicated issues
   as all lying beyond the planted mechanisms. Of those 63, 59 were beyond them.
@@ -56,6 +57,11 @@ here once, oldest first. Other pages point here rather than restating them.
   operator's execution record, the later M3.1 follow-up ran the holdout set in a combined
   22-case analysis, which ended in insufficient evidence, as the
   [method and results write-up](method-and-results.md) states.
+- **2026-12-16.** The earlier summary obscured the increase in detections. The
+  checklist scored three detections to the baseline's two. It also raised two
+  more warnings after repair. The rule counted those warnings as false positives
+  without requiring proof that the repair eliminated the problem. The scores and
+  adoption decision are unchanged.
 
 ## Provenance and what cannot be reproduced
 
