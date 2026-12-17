@@ -1,4 +1,4 @@
-title: Agentic Preflight profile evaluation — public results
-description: Disclosure-validated aggregate results from a pre-registered evaluation of an adversarial review profile.
+title: Agentic Preflight evaluation results
+description: On 15 bugs, an AI review checklist scored one extra detection and two extra warnings after repair. The net score fell by one, so the rule rejected the checklist.
 theme: jekyll-theme-primer
 author: Michael Swailes

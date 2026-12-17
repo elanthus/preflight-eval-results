@@ -1,66 +1,91 @@
-# Preflight evaluation reference
+# Evaluating AI code review instructions for Agentic Preflight
 
-I built a pre-registered evaluation harness to test whether a candidate adversarial review
-profile improved an LLM code reviewer, ran the frozen experiment, and published the negative
-result unedited: **reject**.
+*Michael Swailes · [Read the case study](https://elanthus.github.io/preflight-eval-results/)*
 
-| Metric | Exact difference | 95% interval |
+[Agentic Preflight](https://github.com/elanthus/agentic-preflight) helps developers check a
+coding agent's work before a push. I built a Python evaluation harness to answer one
+question about its review step. Would an AI reviewer catch more bugs if I gave it a
+checklist of ways code can fail?
+
+I compared the existing general instructions with a checklist that asked the same model
+to trace concrete failure scenarios. I used 15 bugs from my own work, provided files from
+before and after each fix, and ran each review three times. That made 180 reviews.
+The experiment isolated the instructions from the rest of Preflight's workflow.
+
+| What the reviewer did | General instructions | Checklist |
 | --- | ---: | ---: |
-| Vulnerable-detection lift | +1/45 (+2.2pp) | [−11.1pp, +15.6pp] |
-| Fixed-control false-positive increase | +2/45 (+4.4pp) | [0.0pp, +13.3pp] |
-| Net useful lift | −1/45 (−2.2pp) | [−13.3pp, +6.7pp] |
+| Detected the target bug before the fix | 2 of 45 | 3 of 45 |
+| Reported the target bug after the fix | 0 of 45 | 2 of 45 |
 
-In plain terms: each of 15 test cases is a real bug in two versions of the same code, one
-with the bug and one with it fixed, and each was reviewed three times with the old review
-instructions and three times with the new ones: 45 old-versus-new pairs for each version,
-90 pairs and 180 runs in all. On the buggy versions, the new instructions caught the bug
-once more than the old ones; on the fixed versions, they complained about already-fixed code
-twice more. That is no demonstrated benefit and a slight sign of harm, so
-the rule written down before the experiment said not to adopt them. The sample is small, and
-every interval includes zero.
+**The checklist scored one more detection in 45 reviews.** It also produced two more
+warnings about the target bug after a fix. My scoring rule counted each such warning
+as a false positive, even though the score alone can't establish whether the fix was
+complete. The net change was one extra detection minus two extra warnings, or **−1**.
 
-Read the full case study at **[elanthus.github.io/preflight-eval-results](https://elanthus.github.io/preflight-eval-results/)**.
+Before testing, I decided to **reject** the checklist if the net change was zero or
+negative, or if warnings about repaired bugs increased. Both happened here. Either
+alone would have been enough.
 
-*By Michael Swailes.*
+Adoption required at least nine extra points in 45 comparisons and no increase in
+those warnings, among other conditions. Even without the warnings, one extra detection
+would have fallen short. With only 15 cases, the results leave considerable uncertainty
+about how either approach would perform on other code.
 
-The product under test is [Agentic Preflight](https://github.com/elanthus/agentic-preflight).
-This repository publishes that case study, its aggregate reports, and the reusable evaluation
-library, with an offline synthetic replay you can run. The replay makes **zero model calls**.
-It reproduces the synthetic result exactly; the private inputs needed to reproduce the
-historical 15-case experiment are not included.
+## Explore the results
 
-**Status, November 2026:** the experiment above is complete and its reject decision stands.
-A follow-up study of a revised profile, run through the shipped Agentic Preflight product,
-is prepared but paused for review. It has produced no results, and none are reported here.
+- [Case study](index.md) explains the design and what the score misses.
+- [Methods and results](methods/method-and-results.md) covers the decision rule,
+  uncertainty, model-based judging, and follow-up studies. The judges saw masked
+  inputs, but the reviewer could see case and snapshot labels.
+- [Initial report](m3-development-insufficient-evidence.md) records 18 failed reviews.
+  The [execution summary](methods/execution-summary.json) shows how I recovered them.
+  The [final report](m3-development-reject.md) and [underlying counts](m3-development-reject.json)
+  cover all 180 reviews. The reports call this experiment **M3**.
+- [Method versions and corrections](methods/versions.md) documents the history of
+  the reports and the changes to reviewer inputs after M3.
+
+I also tried a revised checklist through Preflight's review workflow. That study
+halted before it produced a complete comparison. The planned [M3 v2 rerun](methods/versions.md)
+would instead use the original checklist with snapshot labels removed.
 
 ## Reproduce the example
 
-Install Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/getting-started/installation/),
-then run from a clone of this repository:
+The public example runs the scorer and statistics code on two fictional cases without
+calling a model. You can reproduce its output exactly. The historical experiment requires
+private code snapshots, prompts, and judgments.
+
+Install Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+From a clone of this repository, run the following commands.
 
 ```sh
 uv sync --locked --all-groups
 uv run --locked preflight-eval-reference --out replay-output --check examples/synthetic-v1/expected.json
 ```
 
-The command validates typed experiment, run, gold, and adjudication records; runs the real
-scorer and paired case-clustered bootstrap; and writes `replay-output/report.json` and
-`SHA256SUMS`. `--check` exits with status 2 before writing output if the bytes differ.
+The example contains 16 scripted reviews. The candidate gains two detections and two
+warnings after repair, for a net change of zero. All judgments, timing, usage, costs,
+and source identifiers are invented. The [replay guide](methods/synthetic-replay-v1.md)
+shows the calculation by hand.
 
-Expected report SHA-256:
+The command checks the report against the expected bytes before writing
+`replay-output/report.json` and `replay-output/SHA256SUMS`. A mismatch exits with status 2.
+The expected report has this SHA-256 hash.
 
 ```text
 e90b359a8ee7df5416d2183acceab8766ffce55a5760dd81b9e93dd07fe1d596
 ```
 
-The example has two fictional cases, two repetitions, two conditions, and two snapshots:
-16 scripted terminal records. Candidate detection increases by 2/4 and fixed-control false
-positives by 2/4, yielding zero net lift. All adjudications, timing, usage, prices, repository
-names, and source identifiers in the example are invented fixtures. Inner schema labels such
-as `measured` or `provider_reported` exercise the production contracts; they describe no real
-measurements here. See [the exact method](methods/synthetic-replay-v1.md).
-
 ## Inspect and validate the implementation
+
+The CLI runs the example. The [Python library](src/preflight_evals/) exposes the
+components that prepare, execute, score, and summarize reviews.
+
+| Modules | What they do |
+| --- | --- |
+| `bundle`, `request_contract`, `leakage` | Build reviewer inputs and check them for information that could give away the answer |
+| `adapter`, `execution` | Record the plan, run reviews with resource limits, and track retries and recovery |
+| `adjudicate`, `score` | Record judgments and score each review against the target bug |
+| `statistics`, `report` | Compare paired results, estimate uncertainty, and check what the aggregate reports disclose |
 
 ```sh
 uv run --locked ruff check .
@@ -70,60 +95,31 @@ uv run --locked python scripts/check_source_manifest.py
 uv run --locked python scripts/verify_distribution.py
 ```
 
-[CI](.github/workflows/ci.yml) runs these checks on Linux with Python 3.12 and 3.13, including
-replay from an installed wheel outside the source checkout. The dependency graph is pinned
-in `uv.lock`; the package includes schemas and example data.
+[CI](.github/workflows/ci.yml) runs these checks on Linux with Python 3.12 and 3.13.
+It also installs the wheel outside the checkout and reruns the example. Adapter tests
+check subprocess input, restricted environments, timeouts, output limits, and label
+rejection locally. They make no provider calls and can't measure live performance.
 
-The public `preflight_evals` package contains:
-
-| Modules | Responsibility |
-| --- | --- |
-| `bundle`, `request_contract`, `leakage` | Deterministic reviewer input, opaque request identity, and approval before invocation |
-| `adapter`, `execution` | Bounded subprocess execution, frozen plans, retries, and linked recovery |
-| `adjudicate`, `score` | Adjudication contracts, primary-mechanism scoring, fixed controls, and unresolved outcomes |
-| `statistics`, `report` | Paired effects, seeded intervals, sensitivity bounds, aggregate reports, and disclosure validation |
-
-The command-line entry point is deliberately limited to offline synthetic replay. The Python
-library exposes the underlying evaluation components; the private corpus-curation CLI and
-operational corpus are not distributed. The adapter tests exercise real subprocess stdin,
-timeouts, bounded output, minimal environments, and label rejection without contacting a
-provider. These are local integration tests, not evidence of live-provider performance.
-
-[source-manifest.json](source-manifest.json) records the exported library's original source
-revision `7e8bebc77111da89461c4ca073fb472239d217dc`, original hashes for adapted exports, and
-current hashes with individual repair notes. Its separate `public_files` inventory pins the
-replay entry point, inputs, expected output, packaging checks, and public regression tests.
-The checker rejects changed bytes and unlisted implementation assets. These hashes detect
-accidental drift; they do not authenticate a manifest modified together with its files.
-See [the public review repairs](methods/public-review-repairs.md). No private Git history,
-case corpus, holdout membership, raw findings, or provider traces are exported.
-
-## Historical evidence
-
-Read the [case study](index.md), the [method and results write-up](methods/method-and-results.md),
-the [final aggregate report](m3-development-reject.md), and the
-[initial aggregate report](m3-development-insufficient-evidence.md). Each report's canonical
-JSON sits beside its Markdown. [Method versions](methods/versions.md) distinguish the
-historical request contract, current leakage controls, and this synthetic replay, and list
-every correction with its date. Current fixes cannot retroactively establish properties such
-as complete provider blinding for an earlier run.
-
-The corpus came from real usage of the product. The observational record behind it is the
-[two-week dogfooding case study](https://github.com/elanthus/agentic-preflight/blob/main/docs/dogfooding-case-study.md)
-in the product repository; the ledgers under [Evidence](#evidence) preserve its classified
-excerpts.
+The [source manifest](source-manifest.json) records the original library revision,
+file hashes, and [changes to the public implementation](methods/public-review-repairs.md).
+It also lists replay inputs, expected output, packaging checks, and regression tests.
+The checker detects accidental changes. It can't authenticate files if someone changes
+the manifest along with them.
 
 ## Evidence
 
-The [`evidence/dogfooding/`](evidence/dogfooding/) directory holds two immutable dogfooding
-evidence ledgers. `dogfooding-case-study-evidence.json` backs the two-week case study linked
-above and covers 2026-08-03 to 2026-08-17 (167 pull requests opened across four repositories,
-122 with recorded use and 24 with a concrete finding). `dogfooding-follow-up-2026-09-06-evidence.json`
-is its follow-up and covers 2026-08-18 to 2026-09-06 (257 opened, 201 with recorded use, 40 with
-a concrete finding). Each record preserves the classified
-description excerpt. Pull request descriptions are mutable, so the files keep the excerpts as
-classified rather than re-fetching them. These ledgers describe product usage; they are
-separate from the pre-registered evaluation above and add no evidence for its decision.
+The [dogfooding records](evidence/dogfooding/) cover my own use of Preflight across
+four repositories. I saved excerpts from pull request descriptions when I classified
+them. The table counts pull requests that recorded use or a finding. It cannot
+measure adoption by other developers.
+
+| Period in 2026 | Pull requests opened | Recorded use | Recorded a concrete finding |
+| --- | ---: | ---: | ---: |
+| [Aug 3–17](evidence/dogfooding/dogfooding-case-study-evidence.json) | 167 | 122 | 24 |
+| [Aug 18–Sep 6](evidence/dogfooding/dogfooding-follow-up-2026-09-06-evidence.json) | 257 | 201 | 40 |
+
+The [two-week dogfooding study](https://github.com/elanthus/agentic-preflight/blob/main/docs/dogfooding-case-study.md)
+explains the first period. Which findings became evaluation cases remains private.
 
 ## License
 
