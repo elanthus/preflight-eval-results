@@ -7,8 +7,8 @@ coding agent's work before a push. I built a Python evaluation harness to answer
 question about its review step. Would an AI reviewer catch more bugs if I gave it a
 checklist of ways code can fail?
 
-I compared a general review request with a checklist that asked the same model to trace
-concrete failure scenarios. I used 15 real bugs, gave the model selected files from
+I compared the existing general instructions with a checklist that asked the same model
+to trace concrete failure scenarios. I used 15 bugs from my own work, provided files from
 before and after each fix, and ran each review three times. That made 180 reviews.
 The experiment isolated the instructions from the rest of Preflight's workflow.
 
@@ -22,10 +22,14 @@ warnings about the target bug after a fix. My scoring rule counted each such war
 as a false positive, even though the score alone can't establish whether the fix was
 complete. The net change was one extra detection minus two extra warnings, or **−1**.
 
-I decided against adopting the checklist. My rule, set before the experiment, required
-at least nine net points and no increase in those warnings, among other conditions. That's
-what **reject** means in the report. All three 95% intervals include zero. With just 15 cases,
-we can't tell how consistently those differences would carry over to other code.
+Before testing, I decided to **reject** the checklist if the net change was zero or
+negative, or if warnings about repaired bugs increased. Both happened here. Either
+alone would have been enough.
+
+Adoption required at least nine extra points in 45 comparisons and no increase in
+those warnings, among other conditions. Even without the warnings, one extra detection
+would have fallen short. With only 15 cases, the results leave considerable uncertainty
+about how either approach would perform on other code.
 
 ## Explore the results
 
@@ -40,8 +44,9 @@ we can't tell how consistently those differences would carry over to other code.
 - [Method versions and corrections](methods/versions.md) documents the history of
   the reports and the changes to reviewer inputs after M3.
 
-As of November 2026, a separate study using Preflight’s review workflow was paused
-for review. No results from it appear here.
+I also tried a revised checklist through Preflight's review workflow. That study
+halted before it produced a complete comparison. The planned [M3 v2 rerun](methods/versions.md)
+would instead use the original checklist with snapshot labels removed.
 
 ## Reproduce the example
 
@@ -92,7 +97,8 @@ uv run --locked python scripts/verify_distribution.py
 
 [CI](.github/workflows/ci.yml) runs these checks on Linux with Python 3.12 and 3.13.
 It also installs the wheel outside the checkout and reruns the example. Adapter tests
-exercise subprocess input, timeouts, output limits, and error handling locally.
+check subprocess input, restricted environments, timeouts, output limits, and label
+rejection locally. They make no provider calls and can't measure live performance.
 
 The [source manifest](source-manifest.json) records the original library revision,
 file hashes, and [changes to the public implementation](methods/public-review-repairs.md).
@@ -102,17 +108,17 @@ the manifest along with them.
 
 ## Evidence
 
-The [product usage records](evidence/dogfooding/) preserve excerpts from pull request
-descriptions at the time I classified them. They document how often developers used
-Preflight and recorded findings. The experiment above asks a separate question about
-review instructions.
+The [dogfooding records](evidence/dogfooding/) cover my own use of Preflight across
+four repositories. I saved excerpts from pull request descriptions when I classified
+them. The table counts pull requests that recorded use or a finding. It cannot
+measure adoption by other developers.
 
 | Period in 2026 | Pull requests opened | Recorded use | Recorded a concrete finding |
 | --- | ---: | ---: | ---: |
 | [Aug 3–17](evidence/dogfooding/dogfooding-case-study-evidence.json) | 167 | 122 | 24 |
 | [Aug 18–Sep 6](evidence/dogfooding/dogfooding-follow-up-2026-09-06-evidence.json) | 257 | 201 | 40 |
 
-The [two-week usage study](https://github.com/elanthus/agentic-preflight/blob/main/docs/dogfooding-case-study.md)
+The [two-week dogfooding study](https://github.com/elanthus/agentic-preflight/blob/main/docs/dogfooding-case-study.md)
 explains the first period. Which findings became evaluation cases remains private.
 
 ## License

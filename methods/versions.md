@@ -1,9 +1,10 @@
-# Which results can you verify?
+# Method versions and what you can verify
 
 The [case study](../index.md) describes a comparison of two sets of AI review
-instructions. The public reports let you check the counts and the decision. The
+instructions. You can check that the decision follows from the published counts.
+Reconstructing those counts requires private code snapshots and judgments. The
 [offline example](synthetic-replay-v1.md) lets you run the scoring code on fictional
-data. The original code snapshots and individual judgments remain private.
+data.
 
 ## Method versions
 
@@ -12,7 +13,7 @@ data. The original code snapshots and individual judgments remain private.
 | M3 development v1 | The [original comparison](method-and-results.md) on 15 cases. The final report includes 18 reviews recovered after the first run. |
 | Bundle schema 1 | The reviewer saw case identifiers and snapshot labels in M3. The models judging the findings received masked packets. |
 | Bundle schema 2 and prompt manifest 1.3 | The published library uses an opaque identifier and checks the text it supplies for labels. M3 predates this change. |
-| M3 v2 | A plan to rerun with the new input format. No results are available for this plan. |
+| M3 v2 | I prepared a rerun with the new input format but never ran it. It adds no evidence about the reserved cases. |
 | `synthetic-replay-v1`, package 1.0.0 | The runnable example scores scripted reviews without calling a model. |
 | Product `public-smoke-v2` | The product's [separate regression tests](https://github.com/elanthus/agentic-preflight/blob/main/docs/regression-eval.md) use synthetic Git repositories. |
 
@@ -57,11 +58,10 @@ data. The original code snapshots and individual judgments remain private.
   operator's execution record, the later M3.1 follow-up ran the holdout set in a combined
   22-case analysis, which ended in insufficient evidence, as the
   [method and results write-up](method-and-results.md) states.
-- **2026-12-16.** The earlier summary obscured the increase in detections. The
-  checklist scored three detections to the baseline's two. It also raised two
-  more warnings after repair. The rule counted those warnings as false positives
-  without requiring proof that the repair eliminated the problem. The scores and
-  adoption decision are unchanged.
+- **2026-12-16. Clarified the decision rule.** The README and case study now show the
+  detection counts (2 versus 3 in 45 reviews) separately from the decision. They also
+  explain that the scoring rule assumed each repair was complete. The scores and
+  decision are unchanged.
 
 ## Provenance and what cannot be reproduced
 

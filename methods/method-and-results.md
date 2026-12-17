@@ -6,8 +6,8 @@ wrong during the run, and which results belong to later studies.
 
 ## M3 result
 
-In the 15-case experiment called **M3**, the proposed checklist led to one more detection
-of the target bug and two more warnings about that bug after a fix. The table compares
+In the 15-case experiment called **M3**, the reviewer scored one more detection of the
+target bug and raised two more warnings after a fix with the checklist. The table compares
 the checklist (*candidate*) with general instructions (*baseline*). Each difference is
 candidate minus baseline. The intervals are in percentage points.
 
@@ -27,16 +27,23 @@ in three pairs, only the baseline scored in two, and neither scored in 40.
 
 ## What the reviewer saw
 
-I selected 15 development cases from bugs found during everyday use of Agentic Preflight.
+I selected 15 development cases from bugs found during my own use of Agentic Preflight.
 For each case, I reconstructed two versions of the relevant files. The reports call
 the version with the target bug *vulnerable* and the version after repair *fixed*.
 The term “vulnerable” covers ordinary software defects as well as security issues.
 
-The harness sent the files directly to the same reviewer (Codex CLI, model alias
-`gpt-5.4`, medium reasoning effort). The baseline asked for a general review. The
+The harness sent the files directly to the same reviewer (OpenAI `gpt-5.4`).
+The baseline used the existing general review instructions. The
 candidate asked the reviewer to examine specific failure modes and trace an example
 through the code before reporting it. The experiment bypassed Preflight's branch
-review workflow.
+review workflow. The reviewer could see case identifiers and labels indicating
+whether the files came from before or after a fix. Those labels could have influenced
+the reviews.
+
+The implementation pinned in the [source manifest](https://elanthus.github.io/preflight-eval-results/source-manifest.json)
+uses opaque request identifiers and checks the harness text for labels. M3 used the
+earlier format. See [method versions and corrections](https://elanthus.github.io/preflight-eval-results/methods/versions.html#corrections)
+for the changes to the published account.
 
 I fixed the cases, instructions, model settings, output format, retry policy, environment,
 and analysis plan before starting. The harness interleaved the reviews in random order.
@@ -87,10 +94,12 @@ The original analysis plan specified the following rule.
 
 The [final report](https://elanthus.github.io/preflight-eval-results/m3-development-reject.html)
 records **reject**. The net change was negative and warnings after repair increased.
-Either condition triggered the rule. All three intervals include zero, so the observed
-differences leave considerable uncertainty about performance on new cases.
+Either condition triggered the rule. The detection and net intervals span zero.
+The interval for the increase in warnings starts at zero and ends at 13.3 percentage
+points. The baseline raised no warnings about the target bug after repair, so
+resampling these cases could never produce a decrease in those warnings.
 
-To estimate that uncertainty, I resampled the 15 cases 100,000 times with replacement,
+To calculate the intervals, I resampled the 15 cases 100,000 times with replacement,
 keeping both versions, both instructions, and all repetitions of each case together.
 Counting 180 reviews as independent observations would ignore the shared code within
 a case. The intervals use the 2.5th and 97.5th percentiles (nearest rank, NumPy
@@ -100,8 +109,8 @@ a case. The intervals use the 2.5th and 97.5th percentiles (nearest rank, NumPy
 
 The [initial report](https://elanthus.github.io/preflight-eval-results/m3-development-insufficient-evidence.html)
 recorded **insufficient evidence**. Of 180 planned reviews, 162 succeeded, 13 exceeded
-the output limit, and five still returned invalid output after a retry. Dropping the
-failures or counting them as reviews with no findings would have changed the comparison.
+the output limit, and five still returned invalid output after a retry. The protocol
+prohibited dropping failures or counting them as reviews with no findings.
 
 I froze a separate recovery plan and reran just the 18 failures. A later version of
 the harness captured larger outputs. The cases, order assignments, profiles, prompt,
@@ -122,13 +131,6 @@ The recorded labels identify their roles but don't establish exact model version
   36 (94.74% raw agreement). `Fable 5` resolved the two disagreements. There was no
   second check on the recovery judgments.
 - The judges couldn't see which instructions produced a finding or the snapshot label.
-  The original reviewer requests included case identifiers and snapshot labels.
-  Those labels could have influenced the reviews.
-
-The [current implementation](https://elanthus.github.io/preflight-eval-results/source-manifest.json)
-uses opaque request identifiers and checks the harness text for labels. M3 used the
-earlier format. See [method versions and corrections](https://elanthus.github.io/preflight-eval-results/methods/versions.html#corrections)
-for the changes to the published account.
 
 An earlier write-up also described scoring by cause alone as available. The public
 library still requires the location, category, and severity checks for a detection.
@@ -137,9 +139,13 @@ Changing that rule would require a separate comparison.
 ## Exploratory issue discovery
 
 The broader analysis asked how many findings appeared valid across both approaches.
-The analysis classified 202 of 224 findings as valid and 22 as false positives. Of the
-202, 12 matched the target bugs and 190 described additional issues. Several findings
-can refer to one issue, and a match can fail the stricter detection criteria above.
+The analysis classified 202 of 224 findings as valid and 22 as false positives.
+The 22 include the two warnings about the target bug after repair, which this
+analysis also counted as false positives by rule.
+
+Of the 202 valid findings, 12 matched the target bugs and 190 described additional
+issues. Several findings can refer to one issue, and a match can fail the stricter
+detection criteria above.
 That explains why these counts differ from the five reviews that scored detections.
 
 Grouping repeat findings left **64 distinct issues, 60 of them outside the original
@@ -187,7 +193,7 @@ with M3's target bug scores or the percentage of individual findings judged vali
 The last column lists true positives, false positives, false negatives, and true
 negatives in that order.
 
-Claude Code reported **at least $78.57** for the rerun. The 179 completed reviews
+Claude Code reported **$78.57**, a lower bound on the rerun's cost. The 179 completed reviews
 accounted for $78.35 and an invalid response before a successful retry added $0.22.
 The missing trace also lost the cost and usage of that request. The 180 attempts with
 billing data used 11,285,403 input tokens (5,855,131 cached) and 3,354,730 output tokens.

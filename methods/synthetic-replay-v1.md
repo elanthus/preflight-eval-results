@@ -1,8 +1,9 @@
 # Check the scoring on two fictional bugs
 
 You can work through the example below by hand or [run it from the repository](https://github.com/elanthus/preflight-eval-results#reproduce-the-example).
-Both approaches give the same answer. The checklist scores two extra detections and
-two extra warnings after repair, for a net change of zero.
+The hand calculation and the command give the same answer. In this fictional example,
+the candidate scores two extra detections and two extra warnings after repair, for a
+net change of zero.
 
 The example uses the scoring code with scripted reviews and judgments. It makes no
 model calls. The [15-case study](../index.md) used real reviews and private inputs.
