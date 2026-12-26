@@ -31,6 +31,15 @@ those warnings, among other conditions. Even without the warnings, one extra det
 would have fallen short. With only 15 cases, the results leave considerable uncertainty
 about how either approach would perform on other code.
 
+## What the primary metric missed
+
+A reviewer could miss the target bug and still find a different problem.
+Across both strategies, [AI judges](methods/method-and-results.md#adjudication-record) classified 202 of 224 findings as valid.
+After grouping repeated findings, [64 distinct issues remained](m3-development-reject.md#exploratory-valid-issue-discovery).
+Of those, 60 fell outside the original set of target bugs.
+
+These counts reflect model judgments. They combine both strategies and did not affect the decision to reject the checklist.
+
 ## Explore the results
 
 - [Case study](index.md) explains the design and what the score misses.
